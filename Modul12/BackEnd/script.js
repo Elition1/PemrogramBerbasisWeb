@@ -1,7 +1,7 @@
 // Membuat API untuk JSON placeholder
 const BASEAPI = "https://jsonplaceholder.typicode.com";
 
-// Modul 4 DOM + Modul 6 Client Side + Modul 10 Component based UI
+// Modul 4 DOM + Modul 6 Client Side + Modul 10 Component based UI + Modul 12 Authentication
 // Mengambil elemen-elemen dari html
 const tombolTheme = document.querySelector("#toggle-theme");
 const tombolAside = document.querySelector("#toggle-aside");
@@ -13,6 +13,8 @@ const portfolioForm = document.querySelector("#portfolio-form");
 let portfolioObjects = [
   
 ];
+
+// MODUL 12 : Penambahan otorisasi pada pengubahan elemen portfolio dan komen, dengan melimitasi user guest untuk melakukan pengubahan elemen dan membuat user akun yang login mendapatkan otorisasi tersebut  
 
 // Membuat sebuah kartu portofolio per satu item dalam array objek
 function createPortfolioCard(item) {
@@ -39,6 +41,9 @@ function createPortfolioCard(item) {
 
   // Mencantumkan elemen-elemen yang sudah dibuat ke kartu artikel
   card.append(title, desc, skills, deleteBtn);
+
+  deleteBtn.disabled = isGuest();
+
   return card;
 }
 
@@ -53,6 +58,7 @@ function renderPortfolio() {
   portfolioObjects.forEach((item) => {
     portfolioList.appendChild(createPortfolioCard(item));
   });
+
 }
 
 function simpanPortfolio(id, judul, isi, skill) {
@@ -68,8 +74,12 @@ function simpanPortfolio(id, judul, isi, skill) {
 
 // Event handling submit untuk pembuatan sebuah portofolio baru
 portfolioForm.addEventListener("submit", (e) => {
+  
   // Untuk mencegah adanya reload web ketika ada aktivitas
-  e.preventDefault(); 
+  e.preventDefault();
+
+  if(isGuest()) return;
+
   const idForm = Date.now();
   const judulForm = document.querySelector("#input-judul").value.trim();
   const isiForm = document.querySelector("#input-isi").value.trim();
@@ -186,6 +196,9 @@ function createCommentCard(item, item_like) {
   card.append(nama, pesan);
   card.setAttribute("waktu-komen", item.waktu);
   card.setAttribute("like", item_like);
+
+  if(isGuest()) card.setDisabled(true);
+
   return card;
 }
 
@@ -212,12 +225,23 @@ function renderComments() {
     let jumlahLike = semuaLikeKomen[item.id] || 0;
     commentContainer.appendChild(createCommentCard(item, jumlahLike));
   })
+
+  if(isGuest()) {
+    commentForm.querySelectorAll("input, textarea, button").forEach((element) => {
+      element.disabled = true;
+    })
+    commentContainer.querySelectorAll("kartu-komentar").forEach((k) => k.setDisabled(true));
+
+    showCommentError("Login as Guest");
+  }
 }
 
 // Membuat sebuah validasi 
 commentForm.addEventListener("submit", async (e) => {
   // Membuat aksi standar browser dihentikan
   e.preventDefault();
+
+  if(isGuest()) return;
 
   // Aksi untuk mencegah double klik pada tombol
   if (eventJalan) return;
@@ -296,6 +320,7 @@ commentForm.addEventListener("submit", async (e) => {
 
 // Event delegasi untuk semua elemen untuk menghapus konten diri
 commentContainer.addEventListener("hapus-komen", async (e) => {
+  if(isGuest()) return;
   // Aksi untuk mencegah double klik pada tombol
   if (eventJalan) return;
 
@@ -355,6 +380,7 @@ commentContainer.addEventListener("hapus-komen", async (e) => {
 
 // Fungsi delegasi untuk membuat sebuah fitur like pada setiap komentar
 commentContainer.addEventListener("like-berubah", (e) => {
+  if(isGuest()) return;
   const { id, jumlah} = e.detail;
   buttonIndikator(true);
   updateLikeKomenKeServer(id, jumlah);
@@ -362,6 +388,9 @@ commentContainer.addEventListener("like-berubah", (e) => {
 
 // Menambahkan event listener pada komen edit
 commentContainer.addEventListener("edit-komen", async (e) => {
+  if(isGuest()) return;
+
+
   // Mengambil id dari kartu komen yang dipilih user dan mencari komen tersebut dalam array objek
   const id = Number(e.detail.id);
   const KomenId = commentObjects.find((item) => item.id === id);
@@ -480,6 +509,8 @@ navContact.addEventListener("click", () => {
 // Membuat sebuah fitur untuk menghapus semua data dalam localStorage dan mengulangi web untuk render ulang hasil konten 
 const tombolReset = document.querySelector("#delete-data-btn");
 
+if(isGuest()) tombolReset.disabled = true;
+
 tombolReset.addEventListener("click", () => {
   const konfirmasi = confirm("Hapus Semua data tersimpan (Portofolio, Komentar, dan Isi like komentar)?");
 
@@ -497,8 +528,9 @@ const editingKomenLoader = document.getElementById("comment-editing");
 // Membuat fungsi indikator setiap tombol jika terjadi proses konekasi ke server 
 function buttonIndikator(lagiJalan){
     eventJalan = lagiJalan;
-    commentForm.querySelectorAll("button").forEach((button) => (button.disabled = lagiJalan));
-    commentContainer.querySelectorAll("kartu-komentar").forEach((kartu) => (kartu.setDisabled(lagiJalan)));
+    const key = lagiJalan || isGuest();
+    commentForm.querySelectorAll("button").forEach((button) => (button.disabled = key));
+    commentContainer.querySelectorAll("kartu-komentar").forEach((kartu) => (kartu.setDisabled(key)));
 }
 
 // Jika elemen html ada jalankan
@@ -703,16 +735,42 @@ function pesanDariStatus(status) {
   return "Terjadi kesalahan tidak terduga.";
 }
 
+// penambahan event listener pada tombol logout untuk logout dari akun
 document.getElementById("logout")?.addEventListener("click", logOut);
 
+// Function untuk memuat profil akun user berdasarkan autentikasi antara akun guest atau akun user
 async function muatProfil() {
-    const res = await fetchAman(`${BASE_API}/auth/me`);
-    const user = await res.json();
+  if(isGuest()) {
+    const foto = document.getElementById("foto-profil");
+    foto.onerror = () => {
+      foto.onerror = null;
+      foto.src = "../Assets/GitHubIcon.png";
+    }
 
-    document.getElementById("sapaan").textContent = `Hallo ${user.username}!`;
-    document.getElementById("email-akun").textContent = user.email;
-    document.getElementById("foto-profil").src = user.image;
+    document.getElementById("sapaan").textContent = `Hallo Tamu!`;
+    document.getElementById("email-akun").textContent = "None";
+    document.getElementById("foto-profil").src = '../Assets/rienFoundDiamonds.png';
+    return;
+  }
+
+  const res = await fetchAman(`${BASE_API}/auth/me`);
+  const user = await res.json();
+
+  document.getElementById("sapaan").textContent = `Hallo ${user.username}!`;
+  document.getElementById("email-akun").textContent = user.email;
+  document.getElementById("foto-profil").src = user.image;
 
 }
 
 muatProfil().catch(console.error);
+
+// Pengambilan token untuk melihat waktu sesi user 
+const sessionData = bacaToken(ambilToken() || "");
+
+// Sebuah blok code untuk menggantikan tampilan web user kepada login dikarenakan sesi waktu telah habis
+if(sessionData?.exp) {
+  setTimeout(() => {
+    hapusToken();
+    location.replace("login.html?sesi=habis");
+  }, Math.max(0, sessionData.exp * 1000 - Date.now()));
+}

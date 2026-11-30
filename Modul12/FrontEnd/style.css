@@ -127,7 +127,7 @@ nav {
         var(--home-section_1), 
         var(--home-section_2),
         var(--home-section_3)
-        );
+    );
     background-size: contain;
     background-repeat: repeat, no-repeat;
     background-position: right;

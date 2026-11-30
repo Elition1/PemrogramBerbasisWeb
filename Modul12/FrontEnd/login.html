@@ -6,29 +6,37 @@
         <title>Login</title>
         <meta name="description" content="">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <link rel="stylesheet" href="style.css"> 
+        <link rel="stylesheet" href="log.css">
     </head>
-    <body>
-        <div class="body-web">
-            <tombol-tema></tombol-tema>
+    <body class="login-page">
+        <div class="login-container">
             <h1>
                 Login
             </h1>
             <form id="form-login">
-                <label>Username : <input id="username" required> </label>
-                <label>Password : <input id="password" type="password" required> </label>
-                <button type="submit"> Submit </button> 
-                
-                <label>Ingat Saya :  </label>
-                <input type="checkbox" id="ingat" name="ingat">
+                <div class="input-group">    
+                    <label>Username : <input id="username" required> </label>
+                </div>
+                <div class="input-group">
+                    <label>Password : <input id="password" type="password" required> </label>
+                </div>
+                <div class="button-group">
+                    <button type="submit"> Submit </button> 
+                    <button type="button" id="guest-login">
+                        Login As Guest
+                    </button>
+                </div>
+                <div class="remember-group">
+                    <label>Ingat Saya :  </label>
+                    <input type="checkbox" id="ingat" name="ingat">
+                </div>
             </form>        
+
             <p id="pesan-alert" role="alert"></p>
         </div>
         <script src="../BackEnd/auth.js"></script>
         <script>
             "use strict";
-
-            const token = ambilToken();
             if (sudahLogin()) location.replace("index.html");
 
             if(localStorage.getItem("tema") === "dark") document.body.classList.add("dark-mode");
@@ -40,8 +48,16 @@
                 pesan.textContent = "Sesi Berakhir, Silahkan Masuk Lagi"
             }
 
+            document.getElementById("guest-login").addEventListener("click", () => {
+                loginGuest();
+                location.href = "index.html";
+            })
+
             form.addEventListener("submit", async (e) => {
                 e.preventDefault();
+
+
+
                 const nama = document.getElementById("username").value.trim();
                 const pass = document.getElementById("password").value;
 

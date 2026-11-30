@@ -1,0 +1,55 @@
+:root {
+    --login-page_1: #5e4b56;
+    --login-page_2: #a690a4;
+}
+
+html, body {
+    box-sizing: border-box;
+    margin: 0;
+    min-height: 100vh;
+}
+
+
+body.login-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(
+        150deg,
+        var(--login-page_1),
+        var(--login-page_2)
+    );
+}
+
+.login-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 32px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.5);
+    backdrop-filter: blur(8px);
+}
+
+#form-login {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.button-group {
+    display: flex;
+    gap: 8px;
+}
+
+.button-group button {
+    flex: 1;
+}
+
+.remember-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
